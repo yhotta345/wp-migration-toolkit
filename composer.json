@@ -1,0 +1,72 @@
+{
+    "name": "yhotta345/wp-migration-toolkit",
+    "description": "A WP-CLI toolkit for auditing WordPress content and supporting safe website migrations.",
+    "type": "wp-cli-package",
+    "license": "GPL-2.0-or-later",
+    "keywords": [
+        "wp-cli",
+        "wordpress",
+        "migration",
+        "audit",
+        "shortcode",
+        "gutenberg"
+    ],
+    "homepage": "https://github.com/yhotta345/wp-migration-toolkit",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpunit/phpunit": "^10.5",
+        "wp-coding-standards/wpcs": "^3.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "MigrationToolkit\\": "src/"
+        },
+        "files": [
+            "bootstrap.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MigrationToolkit\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "commands": [
+            "migration",
+            "migration audit",
+            "migration blocks scan",
+            "migration shortcodes scan",
+            "migration urls scan"
+        ]
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "8.1.99"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "lint": "phpcs",
+        "lint:fix": "phpcbf",
+        "test": [
+            "@test:unit",
+            "@test:integration"
+        ],
+        "test:unit": "phpunit --testsuite unit",
+        "test:integration": "phpunit --testsuite integration"
+    },
+    "scripts-descriptions": {
+        "lint": "Check coding standards and PHP compatibility with PHP_CodeSniffer.",
+        "lint:fix": "Fix automatically fixable coding standard violations.",
+        "test": "Run unit and integration tests (requires a WordPress installation, see README).",
+        "test:unit": "Run scanner and support unit tests (loads WordPress core, does not need fixtures).",
+        "test:integration": "Run end-to-end WP-CLI tests against a seeded WordPress site."
+    }
+}

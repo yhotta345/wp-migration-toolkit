@@ -1,0 +1,78 @@
+# Local development environment. Not intended for production use.
+# Credentials come from .env (copy .env.example) and are for local use only.
+name: ${COMPOSE_PROJECT_NAME:-wp-migration-toolkit}
+
+x-wordpress-env: &wordpress-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+  WORDPRESS_DB_USER: ${DB_USER:-wordpress}
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:-wordpress-local-only}
+
+services:
+  db:
+    image: ${DB_IMAGE:-mysql:8.4.13}
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-wordpress}
+      MYSQL_USER: ${DB_USER:-wordpress}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-wordpress-local-only}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root-local-only}
+    volumes:
+      - db_data:/var/lib/mysql
+    # No ports: only the other containers need the database.
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  wordpress:
+    image: wordpress:${WORDPRESS_IMAGE_TAG:-7.1.5-php8.3-apache}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-env
+    ports:
+      - "127.0.0.1:${WP_PORT:-8080}:80"
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./tests/Fixtures/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+    healthcheck:
+      # The image entrypoint copies WordPress and writes wp-config.php on first start.
+      test: ["CMD-SHELL", "test -f /var/www/html/wp-config.php"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  wpcli:
+    build:
+      context: docker/wpcli
+      args:
+        WPCLI_IMAGE: wordpress:${WPCLI_IMAGE_TAG:-cli-3.0.1-php8.3}
+    image: wp-migration-toolkit-wpcli:${WPCLI_IMAGE_TAG:-cli-3.0.1-php8.3}
+    profiles: ["cli"]
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+      wordpress:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-env
+      WP_ROOT: /var/www/html
+    working_dir: /var/www/html
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./tests/Fixtures/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+      - ./:/workspace
+      # Dependencies live in a volume: works with any host UID and keeps the
+      # host checkout free of container-built files.
+      - vendor:/workspace/vendor
+      - wpcli_home:/var/wpcli
+
+volumes:
+  db_data:
+  wordpress_data:
+  vendor:
+  wpcli_home:

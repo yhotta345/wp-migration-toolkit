@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<ruleset name="WP Migration Toolkit">
+    <description>WordPress Coding Standards and PHP compatibility checks.</description>
+
+    <file>bootstrap.php</file>
+    <file>src</file>
+    <file>tests</file>
+    <file>scripts</file>
+
+    <exclude-pattern>/vendor/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+    <arg name="parallel" value="8"/>
+
+    <!-- Minimum supported PHP and WordPress versions. -->
+    <config name="testVersion" value="8.1-"/>
+    <config name="minimum_wp_version" value="6.6"/>
+
+    <rule ref="PHPCompatibilityWP"/>
+
+    <rule ref="WordPress">
+        <!--
+        Classes follow PSR-4 (ClassName.php) so Composer can autoload them, which
+        WP-CLI packages rely on. WordPress' class-*.php file naming would require
+        a classmap instead. Every other naming rule (snake_case methods and
+        variables) is kept.
+        -->
+        <exclude name="WordPress.Files.FileName"/>
+    </rule>
+
+    <rule ref="WordPress.WP.I18n">
+        <!--
+        CLI output is intentionally not translated (consistent with WP-CLI's own
+        commands), so there is no text domain to configure.
+        -->
+        <exclude-pattern>*</exclude-pattern>
+    </rule>
+
+    <!--
+    Exception messages are only ever printed to the terminal through
+    WP_CLI::error(); they never reach an HTML page. HTML-escaping them would
+    corrupt the CLI message (quotes would become &quot;). All other output
+    escaping rules stay enabled.
+    -->
+    <rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+        <exclude-pattern>/src/*</exclude-pattern>
+    </rule>
+
+    <!--
+    Test method names (test_*) are written as sentences describing the
+    behaviour; a docblock repeating them adds nothing. Helper methods and data
+    providers in tests are still documented.
+    -->
+    <rule ref="Squiz.Commenting.FunctionComment.Missing">
+        <exclude-pattern>/tests/*</exclude-pattern>
+    </rule>
+</ruleset>

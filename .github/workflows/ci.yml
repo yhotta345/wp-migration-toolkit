@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (PHP 8.3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: PHP syntax check
+        run: find bootstrap.php src tests scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: PHP_CodeSniffer (WordPress Coding Standards, PHPCompatibilityWP)
+        run: composer lint
+
+  test:
+    name: Tests (PHP ${{ matrix.php }}, WP ${{ matrix.wordpress }}, WP-CLI ${{ matrix.wp-cli }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Minimum supported versions.
+          - php: '8.1'
+            wordpress: '6.6.2'
+            wp-cli: '2.11.0'
+          # Current releases.
+          - php: '8.3'
+            wordpress: '7.1.5'
+            wp-cli: '3.0.1'
+          - php: '8.5'
+            wordpress: '7.1.5'
+            wp-cli: '3.0.1'
+
+    services:
+      mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress-ci-only
+          MYSQL_ROOT_PASSWORD: root-ci-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root --password=root-ci-only --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    env:
+      WP_ROOT: ${{ github.workspace }}/../wordpress
+      WP_CLI_BIN: wp
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Install WP-CLI ${{ matrix.wp-cli }}
+        run: |
+          base="https://github.com/wp-cli/wp-cli/releases/download/v${{ matrix.wp-cli }}"
+          curl -fsSL -o wp-cli.phar "${base}/wp-cli-${{ matrix.wp-cli }}.phar"
+          echo "$(curl -fsSL "${base}/wp-cli-${{ matrix.wp-cli }}.phar.sha512")  wp-cli.phar" | sha512sum --check
+          chmod +x wp-cli.phar
+          sudo mv wp-cli.phar /usr/local/bin/wp
+          wp --version
+
+      - name: Install WordPress ${{ matrix.wordpress }}
+        run: |
+          mkdir -p "$WP_ROOT"
+          wp core download --version="${{ matrix.wordpress }}" --path="$WP_ROOT"
+          wp config create --path="$WP_ROOT" --dbname=wordpress --dbuser=wordpress --dbpass=wordpress-ci-only --dbhost=127.0.0.1:3306 --skip-check
+          wp core install --path="$WP_ROOT" --url=http://localhost:8080 --title="CI" --admin_user=admin --admin_password=admin-ci-only --admin_email=admin@example.com --skip-email
+          mkdir -p "$WP_ROOT/wp-content/mu-plugins"
+          cp tests/Fixtures/mu-plugins/*.php "$WP_ROOT/wp-content/mu-plugins/"
+
+      - name: Install the package with wp package install
+        run: |
+          wp package install "$GITHUB_WORKSPACE"
+          wp --path="$WP_ROOT" cli has-command "migration audit"
+
+      - name: Seed fixtures
+        run: wp --path="$WP_ROOT" eval-file scripts/seed.php small
+
+      - name: Unit tests
+        run: composer test:unit
+
+      - name: Integration tests
+        run: composer test:integration

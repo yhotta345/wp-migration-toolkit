@@ -1,0 +1,35 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# Dependencies
+/vendor/
+
+# WordPress / database data (the Docker setup keeps them in named volumes)
+/wordpress/
+/wp-content/
+*.sql
+*.sql.gz
+
+# Tool caches
+/.phpunit.cache/
+/.phpunit.result.cache
+/.phpcs-cache
+/build/
+
+# Audit output and logs (may contain site data)
+*.csv
+*.log
+/reports/
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db

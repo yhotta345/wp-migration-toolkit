@@ -1,5 +1,7 @@
 # WP Migration Toolkit
 
+[![CI](https://github.com/yhotta345/wp-migration-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yhotta345/wp-migration-toolkit/actions/workflows/ci.yml)
+
 [English](README.md) | 日本語
 
 WordPressのコンテンツを監査し、安全なサイト移行を支援するWP-CLIツールキットです。
@@ -34,22 +36,24 @@ WP Migration Toolkitは、投稿に保存された未加工の `post_content` �
 
 | コンポーネント | 対応目標 | 本リポジトリで検証したバージョン |
 |---|---|---|
-| PHP | 8.1以上 | 8.1.32、8.3.37、8.5.13 |
+| PHP | 8.1以上 | 8.1.32、8.1.34、8.3.37、8.5.13 |
 | WordPress | 6.6以上 | 6.6.2、7.1.5 |
 | WP-CLI | 2.11以上 | 2.11.0、3.0.1 |
 | データベース | 利用中のWordPressが対応するMySQLまたはMariaDB | MySQL 8.4.13 |
 
-検証済みの組み合わせ（Docker環境。[開発環境の構築手順](#開発環境の構築手順)を参照）は、PHP 8.1.32 + WordPress 6.6.2 + WP-CLI 2.11.0、PHP 8.3.37 + WordPress 7.1.5 + WP-CLI 3.0.1、PHP 8.5.13 + WordPress 7.1.5 + WP-CLI 3.0.1 の3つです。その他の組み合わせ、MariaDB、マルチサイト環境は未検証です。
+検証済みの組み合わせ（Docker環境。[開発環境の構築手順](#開発環境の構築手順)を参照）は、PHP 8.1.32 + WordPress 6.6.2 + WP-CLI 2.11.0、PHP 8.3.37 + WordPress 7.1.5 + WP-CLI 3.0.1、PHP 8.5.13 + WordPress 7.1.5 + WP-CLI 3.0.1 の3つです。同じWordPressとWP-CLIの3つの組み合わせは、GitHub Actions（Ubuntu 24.04、PHP 8.1.34・8.3.37・8.5.13、MySQL 8.4.13）でもテストが成功しています（[テストの実行方法](#テストの実行方法)を参照）。その他の組み合わせ、MariaDB、マルチサイト環境は未検証です。
 
 ## インストール方法
 
 本ツールはWordPressプラグインではなく、WP-CLIパッケージとして配布します。WordPressサイト側には何もインストールされません。
 
-GitHubから（リポジトリ公開後。この方法でのインストールはまだ検証していません。下記のローカルパスからのインストールは検証済みです）：
+GitHubから（`main` ブランチを `dev-main` としてインストールします。認証情報は不要です）：
 
 ```bash
 wp package install https://github.com/yhotta345/wp-migration-toolkit.git
 ```
+
+このURLからのインストールは、GitHubの認証情報を使わない新規のDocker環境で、PHP 8.1.32 + WordPress 6.6.2 + WP-CLI 2.11.0、PHP 8.3.37 + WordPress 7.1.5 + WP-CLI 3.0.1 の2つの組み合わせで検証済みです。Gitは不要です（ComposerがGitHubのアーカイブからダウンロードします）。
 
 ローカルのチェックアウトから：
 
@@ -508,7 +512,7 @@ docker compose run --rm --workdir /workspace wpcli composer lint:fix          # 
 - **統合テスト**（`tests/Integration`）は、`wp package install` でパッケージを導入した実際の `wp` コマンドを、投入済みのテストデータに対して実行します。確認する項目は、コマンド登録とヘルプ、絞り込み、投稿数と出現回数の正確性、バッチ処理、全出力形式、0件時の出力、不正な引数、CSVインジェクション対策、読み取り専用の検証です。
 - Docker外で実行する場合は、`WP_ROOT` にテスト用mu-pluginとテストデータを導入したWordPressのパスを、`WP_CLI_BIN` にWP-CLIの実行ファイルを指定してください。手順は [`.github/workflows/ci.yml`](.github/workflows/ci.yml) を参照してください。
 
-GitHub Actionsのワークフローは、PHP 8.3でPHPCSを実行するよう設定しています。テストは、PHP 8.1 + WordPress 6.6.2 + WP-CLI 2.11.0、PHP 8.3 + WordPress 7.1.5 + WP-CLI 3.0.1、PHP 8.5 + WordPress 7.1.5 + WP-CLI 3.0.1 の各組み合わせで、単体テストと統合テストを実行するよう設定しています。GitHub上ではまだ実行していません。[動作要件](#動作要件)に記載した検証結果は、同じテストをDockerのローカル環境で実行したものです。
+GitHub Actionsのワークフローは、pushとプルリクエストのたびに、PHP 8.3でPHPCSを実行します。テストは、PHP 8.1 + WordPress 6.6.2 + WP-CLI 2.11.0、PHP 8.3 + WordPress 7.1.5 + WP-CLI 3.0.1、PHP 8.5 + WordPress 7.1.5 + WP-CLI 3.0.1 の各組み合わせで、単体テストと統合テストを実行します。2026-12-03（コミット `0294d81`）の実行では4つのジョブがすべて成功しました。`main` の最新の実行結果は冒頭のバッジに表示されます。
 
 ## ロードマップ
 

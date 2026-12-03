@@ -1,5 +1,7 @@
 # WP Migration Toolkit
 
+[![CI](https://github.com/yhotta345/wp-migration-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yhotta345/wp-migration-toolkit/actions/workflows/ci.yml)
+
 English | [日本語](README.ja.md)
 
 A WP-CLI toolkit for auditing WordPress content and supporting safe website migrations.
@@ -34,22 +36,24 @@ Checking thousands of posts by hand is not realistic, and `wp search-replace` or
 
 | Component | Supported (target) | Verified in this repository |
 |---|---|---|
-| PHP | 8.1 or later | 8.1.32, 8.3.37, 8.5.13 |
+| PHP | 8.1 or later | 8.1.32, 8.1.34, 8.3.37, 8.5.13 |
 | WordPress | 6.6 or later | 6.6.2, 7.1.5 |
 | WP-CLI | 2.11 or later | 2.11.0, 3.0.1 |
 | Database | MySQL or MariaDB supported by your WordPress version | MySQL 8.4.13 |
 
-Verified combinations (Docker, see [Development environment](#development-environment)): PHP 8.1.32 + WordPress 6.6.2 + WP-CLI 2.11.0, PHP 8.3.37 + WordPress 7.1.5 + WP-CLI 3.0.1, and PHP 8.5.13 + WordPress 7.1.5 + WP-CLI 3.0.1. Other combinations, MariaDB and multisite installations have not been tested.
+Verified combinations (Docker, see [Development environment](#development-environment)): PHP 8.1.32 + WordPress 6.6.2 + WP-CLI 2.11.0, PHP 8.3.37 + WordPress 7.1.5 + WP-CLI 3.0.1, and PHP 8.5.13 + WordPress 7.1.5 + WP-CLI 3.0.1. The same three WordPress and WP-CLI combinations also pass on GitHub Actions (Ubuntu 24.04, PHP 8.1.34, 8.3.37 and 8.5.13, MySQL 8.4.13; see [Running tests](#running-tests)). Other combinations, MariaDB and multisite installations have not been tested.
 
 ## Installation
 
 The toolkit is distributed as a WP-CLI package, not as a WordPress plugin. Nothing is installed into the WordPress site.
 
-From GitHub, once the repository is public (this installation path has not been verified yet; the local path installation below has been):
+From GitHub (installs the `main` branch as `dev-main`; no credentials are needed):
 
 ```bash
 wp package install https://github.com/yhotta345/wp-migration-toolkit.git
 ```
+
+Installation from this URL has been verified in fresh Docker environments without GitHub credentials, with PHP 8.1.32 + WordPress 6.6.2 + WP-CLI 2.11.0 and PHP 8.3.37 + WordPress 7.1.5 + WP-CLI 3.0.1. Git is not required: Composer falls back to the GitHub archive.
 
 From a local checkout:
 
@@ -508,7 +512,7 @@ docker compose run --rm --workdir /workspace wpcli composer lint:fix          # 
 - **Integration tests** (`tests/Integration`) run the real `wp` binary with the package installed through `wp package install`, against the seeded fixtures: command registration and help, filters, exact post and occurrence counts, batching, all output formats, empty results, invalid arguments, CSV injection, and read-only verification.
 - Outside Docker, set `WP_ROOT` to a WordPress installation with the fixture mu-plugin and seed data, and `WP_CLI_BIN` to the WP-CLI executable. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) shows the steps.
 
-The GitHub Actions workflow is configured to run PHPCS on PHP 8.3 and both test suites on PHP 8.1 + WordPress 6.6.2 + WP-CLI 2.11.0, PHP 8.3 + WordPress 7.1.5 + WP-CLI 3.0.1, and PHP 8.5 + WordPress 7.1.5 + WP-CLI 3.0.1. It has not been run on GitHub yet; the results listed under [Requirements](#requirements) come from the same test suites run locally in Docker.
+The GitHub Actions workflow runs PHPCS on PHP 8.3 and both test suites on PHP 8.1 + WordPress 6.6.2 + WP-CLI 2.11.0, PHP 8.3 + WordPress 7.1.5 + WP-CLI 3.0.1, and PHP 8.5 + WordPress 7.1.5 + WP-CLI 3.0.1, on every push and pull request. All four jobs passed on 2026-12-03 (commit `0294d81`); the badge at the top shows the status of the latest run on `main`.
 
 ## Roadmap
 

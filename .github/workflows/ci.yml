@@ -108,7 +108,15 @@ jobs:
           mkdir -p "$WP_ROOT/wp-content/mu-plugins"
           cp tests/Fixtures/mu-plugins/*.php "$WP_ROOT/wp-content/mu-plugins/"
 
+      # setup-php writes the job's GITHUB_TOKEN to ~/.composer/auth.json. The Composer
+      # 2.2.24 bundled in WP-CLI 2.11.0 rejects the current token format (it contains
+      # "-") and aborts every "wp package" command (GHSA-f9f8-rm49-7jv2). Installing
+      # from a local path needs no GitHub credentials, so WP-CLI's Composer gets its
+      # own empty home in the steps that run "wp package" (PackageTest runs
+      # "wp package list"). Other steps keep setup-php's configuration.
       - name: Install the package with wp package install
+        env:
+          COMPOSER_HOME: ${{ runner.temp }}/wp-cli-composer-home
         run: |
           wp package install "$GITHUB_WORKSPACE"
           wp --path="$WP_ROOT" cli has-command "migration audit"
@@ -120,4 +128,6 @@ jobs:
         run: composer test:unit
 
       - name: Integration tests
+        env:
+          COMPOSER_HOME: ${{ runner.temp }}/wp-cli-composer-home
         run: composer test:integration

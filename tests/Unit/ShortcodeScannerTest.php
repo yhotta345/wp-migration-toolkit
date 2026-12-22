@@ -116,6 +116,12 @@ final class ShortcodeScannerTest extends TestCase {
 		$this->assertSame( array( 'button' => 1 ), $this->scanner()->scan( '[button](note)' ) );
 	}
 
+	public function test_custom_element_does_not_hide_content_before_a_code_element(): void {
+		$content = '<code-block></code-block>[old_box]<code class="example">[button]</code>';
+
+		$this->assertSame( array( 'old_box' => 1 ), $this->scanner()->scan( $content ) );
+	}
+
 	public function test_text_outside_ignored_regions_is_still_scanned(): void {
 		$this->assertSame( array( 'old_box' => 1 ), $this->scanner()->scan( '<code>[button]</code>[old_box]' ) );
 	}

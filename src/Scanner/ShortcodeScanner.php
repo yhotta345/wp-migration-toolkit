@@ -54,7 +54,7 @@ final class ShortcodeScanner {
 	 */
 	private const IGNORED_REGION_PATTERNS = array(
 		'/<!--.*?-->/s',
-		'#<(pre|code|script|style|textarea)\b[^>]*>.*?</\1\s*>#is',
+		'#<(pre|code|script|style|textarea)(?=[\s/>])[^>]*>.*?</\1\s*>#is',
 	);
 
 	/**
